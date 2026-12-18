@@ -1,5 +1,6 @@
-<h1 align="center">Lineward</h1>
-<p align="center"><b>Right-of-way watch from orbit.</b><br>Draw a pipeline, power line or road. Lineward compares Sentinel-2 imagery across two dates, finds every disturbance inside the corridor, ranks it, and writes the paperwork to stop it.</p>
+![Lineward](docs/cover.jpg)
+
+<p><b>Right-of-way watch from orbit.</b><br>Draw a pipeline, power line or road. Lineward compares Sentinel-2 imagery across two dates, finds every disturbance inside the corridor, ranks it, and writes the paperwork to stop it.</p>
 
 ![Lineward: incidents along the Thessaloniki ring road corridor](docs/hero.webp)
 
