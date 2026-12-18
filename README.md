@@ -1,4 +1,4 @@
-![Lineward](docs/cover.jpg)
+![Lineward](docs/cover.svg)
 
 <p><b>Right-of-way watch from orbit.</b><br>Draw a pipeline, power line or road. Lineward compares Sentinel-2 imagery across two dates, finds every disturbance inside the corridor, ranks it, and writes the paperwork to stop it.</p>
 
