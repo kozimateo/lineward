@@ -1,141 +1,392 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lineward · corridor watch</title><meta name="theme-color" content="#0c120e">
-<link rel="stylesheet" href="/static/kit.css"><link rel="stylesheet" href="/static/lineward.css"></head>
-<body>
-<div class="stage" id="stage">
-  <div class="plane" id="plane">
-    <img id="base" alt="Sentinel-2 composite of the corridor"><img id="over" alt="">
-    <svg id="vec" preserveAspectRatio="none"></svg>
-  </div>
-  <div class="empty" id="empty"><p class="eyebrow">Satellite change detection</p><h1>Every disturbance on the line, from orbit.</h1><p>Watch a pipeline, cable or road corridor from orbit. Draw the line, pick two dates, get every disturbance inside the right-of-way with the paperwork to act on it.</p>
-    <div class="row"><button class="primary" id="demo">Run the Thessaloniki demo</button><button data-open="setup">Use my corridor</button></div></div>
-</div>
-
-<header class="bs-head top"><a class="wm" href="/">Lineward</a>
-  <div class="tools"><span class="what">Right-of-way watch</span><span class="chip" id="cname">no corridor</span>
-  <button class="round bell" id="bell" title="Incidents"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15zM10 21h4"/></svg><em id="bellN" hidden>0</em></button></div>
-</header>
-
-<section class="panel tele" id="tele" hidden>
-  <div class="ch"><span>Corridor telemetry</span><span class="arr">↗</span></div>
-  <dl id="teleDl"></dl>
-</section>
-
-<section class="panel inc" id="inc" hidden>
-  <div class="ch"><span id="iId">LW-001</span><span class="tag" id="iLvl">critical</span></div>
-  <p class="sub mono" id="iLoc"></p>
-  <div class="dmg"><div id="iBar"></div></div>
-  <p class="kind" id="iKind"></p>
-  <div class="ba"><figure><img id="iB" alt="before"><figcaption id="iBd">before</figcaption></figure><figure><img id="iA" alt="after"><figcaption id="iAd">after</figcaption></figure></div>
-  <div class="tabs" role="tablist"><button data-t="report" aria-selected="true">Authorities</button><button data-t="notice">Legal notice</button><button data-t="plan">Restoration</button></div>
-  <pre id="doc"></pre>
-  <div class="row"><button class="sm" id="copy">Copy</button><span class="faint" id="copied"></span></div>
-</section>
-
-<nav class="timeline panel" id="tl" hidden></nav>
-
-<nav class="dock" aria-label="Tools">
-  <button class="round" data-open="setup" title="New run"><svg viewBox="0 0 24 24"><path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/></svg></button>
-  <button class="round" id="tilt" title="Toggle 3D"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4-8 4zM4 8v8l8 4 8-4V8M12 12v8"/></svg></button>
-  <button class="round" id="swap" title="Before / after"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16zM12 4a8 8 0 0 1 0 16"/></svg></button>
-  <button class="round alert" id="ovl" title="Change layer"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z M12 9v5 M12 17v.5"/></svg></button>
-  <button class="round" id="dl" title="Export JSON"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5l5 5 5-5M5 20h14"/></svg></button>
-</nav>
-
-<dialog id="setup" class="modal">
-  <form method="dialog" id="f">
-    <h2>New corridor run</h2>
-    <label>Corridor (GeoJSON LineString)<textarea id="geo" placeholder='{"type":"LineString","coordinates":[[lon,lat],…]}'></textarea></label>
-    <div class="row"><input type="file" id="gf" accept=".geojson,.json"><button type="button" class="sm" id="useSample">Load sample</button></div>
-    <div class="g3">
-      <label>Right-of-way buffer (m)<input id="buf" type="number" value="150" min="10" max="1000"></label>
-      <label>Before from<input id="b0" type="date"></label><label>Before to<input id="b1" type="date"></label>
-      <label>Max cloud %<input id="mc" type="number" value="25" min="1" max="90"></label>
-      <label>After from<input id="a0" type="date"></label><label>After to<input id="a1" type="date"></label>
-      <label>Smallest area (m²)<input id="ma" type="number" value="1500" step="100"></label>
-      <label>Sensitivity<input id="sens" type="range" min="0.6" max="1.6" step="0.1" value="1"></label>
-      <label>Scenes per window<input id="sc" type="number" value="3" min="1" max="5"></label>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Lineward · corridor watch</title>
+    <meta name="theme-color" content="#0c120e" />
+    <link rel="stylesheet" href="/static/kit.css" />
+    <link rel="stylesheet" href="/static/lineward.css" />
+  </head>
+  <body>
+    <div class="stage" id="stage">
+      <div class="plane" id="plane">
+        <img id="base" alt="Sentinel-2 composite of the corridor" /><img id="over" alt="" />
+        <svg id="vec" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="empty" id="empty">
+        <p class="eyebrow">Satellite change detection</p>
+        <h1>Every disturbance on the line, from orbit.</h1>
+        <p>
+          Watch a pipeline, cable or road corridor from orbit. Draw the line, pick two dates, get
+          every disturbance inside the right-of-way with the paperwork to act on it.
+        </p>
+        <div class="row">
+          <button class="primary" id="demo">Run the Thessaloniki demo</button
+          ><button data-open="setup">Use my corridor</button>
+        </div>
+      </div>
     </div>
-    <details><summary>Operator details for the paperwork</summary><div class="g3">
-      <label>Operator<input id="op"></label><label>Asset<input id="as"></label><label>Easement ref.<input id="ea"></label>
-      <label>24/7 contact<input id="ct"></label><label>Address<input id="ad"></label><label>Signatory<input id="sg"></label></div></details>
-    <div class="row end"><button value="cancel">Cancel</button><button class="primary" id="go" value="go">Scan corridor</button></div>
-  </form>
-</dialog>
-<div class="toast" id="log" hidden></div>
-<div class="attrib">Contains modified Copernicus Sentinel data</div>
 
-<script>
-const $ = s => document.querySelector(s); let R = null, sel = null, tab = "report", tilt = true, showBefore = false, showOver = true;
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt = n => n >= 1e6 ? (n/1e6).toFixed(2) + " km²" : n >= 1e4 ? (n/1e4).toFixed(2) + " ha" : Math.round(n).toLocaleString() + " m²";
-const iso = d => d.toISOString().slice(0, 10), now = new Date();
-$("#a0").value = iso(new Date(now - 60*864e5)); $("#a1").value = iso(now); $("#b0").value = iso(new Date(now - 425*864e5)); $("#b1").value = iso(new Date(now - 305*864e5));
-document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => $("#" + b.dataset.open).showModal());
-$("#gf").onchange = e => e.target.files[0]?.text().then(t => $("#geo").value = t);
-$("#useSample").onclick = async () => { $("#geo").value = JSON.stringify(await (await fetch("/api/sample")).json(), null, 1); $("#buf").value = 250;
-  $("#b0").value = "2023-05-01"; $("#b1").value = "2023-08-31"; $("#a0").value = "2026-05-01"; $("#a1").value = "2026-08-31"; };
-$("#demo").onclick = async () => { await $("#useSample").onclick(); go(); };
-$("#f").onsubmit = e => { if (e.submitter?.value === "go") { e.preventDefault(); $("#setup").close(); go(); } };
+    <header class="bs-head top">
+      <a class="wm" href="/">Lineward</a>
+      <div class="tools">
+        <span class="what">Right-of-way watch</span
+        ><span class="chip" id="cname">no corridor</span>
+        <button class="round bell" id="bell" title="Incidents">
+          <svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15zM10 21h4" /></svg
+          ><em id="bellN" hidden>0</em>
+        </button>
+      </div>
+    </header>
 
-async function go() {
-  let geo; try { geo = JSON.parse($("#geo").value); } catch { toast("The corridor is not valid GeoJSON.", true); return; }
-  const body = { geojson: geo, buffer_m: +$("#buf").value, before: [$("#b0").value, $("#b1").value], after: [$("#a0").value, $("#a1").value],
-    max_cloud: +$("#mc").value, scenes: +$("#sc").value, min_area: +$("#ma").value, sensitivity: +$("#sens").value,
-    operator: $("#op").value, asset: $("#as").value, easement: $("#ea").value, contact: $("#ct").value, address: $("#ad").value, signatory: $("#sg").value };
-  toast("Searching Sentinel-2…");
-  const { job } = await (await fetch("/api/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
-  for (;;) { await new Promise(r => setTimeout(r, 1200)); const j = await (await fetch("/api/job/" + job)).json();
-    toast(j.log.slice(-4).join("\n") || "working…");
-    if (j.state === "done") { $("#log").hidden = true; R = j.result; draw(); break; }
-    if (j.state === "error") { toast(j.error, true); break; } }
-}
-function toast(t, bad) { const l = $("#log"); l.hidden = false; l.textContent = t; l.classList.toggle("bad", !!bad); }
+    <section class="panel tele" id="tele" hidden>
+      <div class="ch"><span>Corridor telemetry</span><span class="arr">↗</span></div>
+      <dl id="teleDl"></dl>
+    </section>
 
-function draw() {
-  $("#empty").hidden = true; const [w, h] = R.size, pl = $("#plane");
-  pl.style.aspectRatio = w + "/" + h; $("#base").src = R.base; $("#over").src = R.overlay;
-  const v = $("#vec"); v.setAttribute("viewBox", `0 0 ${w} ${h}`);
-  const pts = R.corridor_px.map(p => p.map(n => n.toFixed(1)).join(",")).join(" ");
-  v.innerHTML = `<polyline class="route-glow" points="${pts}"/><polyline class="route" points="${pts}"/>` +
-    R.incidents.map((i, k) => { const x = (i.bbox_px[0] + i.bbox_px[2]) / 2, y = (i.bbox_px[1] + i.bbox_px[3]) / 2, r = Math.max(10, (i.bbox_px[2] - i.bbox_px[0]) * .8);
-      return `<g class="mk ${i.level}" data-k="${k}" transform="translate(${x},${y})"><circle class="ring" r="${r + 8}"/><circle class="dot" r="${i.level === "critical" ? 9 : 6}"/></g>`; }).join("");
-  v.querySelectorAll(".mk").forEach(g => g.onclick = () => pick(+g.dataset.k));
-  $("#cname").textContent = R.name || "custom corridor";
-  const S = R.summary; $("#bellN").hidden = !S.count; $("#bellN").textContent = S.critical + S.high || S.count;
-  $("#teleDl").innerHTML = [["Corridor length", R.length_km + " km"], ["Right-of-way", "±" + R.buffer_m + " m"], ["Baseline", R.before.scenes.map(s => s.date).join(", ")],
-    ["Latest", R.after.scenes.map(s => s.date).join(", ")], ["Incidents", `${S.count} · ${S.critical} critical · ${S.high} high`], ["Disturbed", fmt(S.disturbed_m2)]]
-    .map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
-  $("#tele").hidden = false;
-  const order = R.incidents.map((i, k) => [i, k]).sort((a, b) => a[0].chainage_km - b[0].chainage_km);
-  $("#tl").innerHTML = `<div class="tlbar"><span>km 0</span><span>${R.length_km} km</span></div><div class="tlrow">` + order.map(([i, k]) =>
-    `<button class="ev ${i.level}" data-k="${k}" style="left:${(i.chainage_km / R.length_km * 100).toFixed(2)}%" title="${esc(i.id)} · ${esc(i.kind)}"></button>`).join("") + `</div>`;
-  $("#tl").querySelectorAll(".ev").forEach(b => b.onclick = () => pick(+b.dataset.k)); $("#tl").hidden = !R.incidents.length;
-  if (R.incidents.length) pick(0); else { $("#inc").hidden = true; toast("No disturbance found in the corridor for these dates."); }
-}
-function pick(k) {
-  sel = R.incidents[k]; const i = sel; $("#inc").hidden = false;
-  $("#iId").textContent = i.id; $("#iLvl").textContent = i.level; $("#iLvl").className = "tag " + i.level;
-  $("#iLoc").textContent = `${i.lat.toFixed(5)}, ${i.lon.toFixed(5)} · km ${i.chainage_km.toFixed(2)} · ${i.dist_m} m off centreline`;
-  $("#iBar").style.width = i.score + "%"; $("#iKind").textContent = `${i.kind} · ${fmt(i.area_m2)} · score ${i.score}`;
-  $("#iB").src = i.before_chip; $("#iA").src = i.after_chip; $("#iBd").textContent = R.before.scenes[0]?.date || "before"; $("#iAd").textContent = R.after.scenes[0]?.date || "after";
-  document.querySelectorAll(".mk").forEach(g => g.classList.toggle("sel", +g.dataset.k === k));
-  document.querySelectorAll(".ev").forEach(g => g.classList.toggle("sel", +g.dataset.k === k)); doc();
-}
-function doc() {
-  const i = sel; if (!i) return;
-  $("#doc").textContent = tab === "report" ? i.report : tab === "notice" ? i.notice :
-    `RESTORATION PLAN · ${i.id}\nDisturbed ${i.restoration.area_m2.toLocaleString()} m² · topsoil ~${i.restoration.topsoil_m3} m³ · seed ~${i.restoration.seed_kg} kg\n\n` +
-    i.restoration.steps.map((s, n) => `${n + 1}. ${s.title}\n   ${s.text}`).join("\n");
-}
-document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { tab = b.dataset.t; document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b)); doc(); });
-$("#copy").onclick = async () => { try { await navigator.clipboard.writeText($("#doc").textContent); $("#copied").textContent = "copied"; } catch { $("#copied").textContent = "select and copy"; } setTimeout(() => $("#copied").textContent = "", 1500); };
-$("#tilt").onclick = () => { tilt = !tilt; document.body.classList.toggle("flat", !tilt); };
-$("#swap").onclick = () => { if (!R) return; showBefore = !showBefore; $("#base").src = showBefore ? R.base_before : R.base; $("#swap").classList.toggle("on", showBefore); };
-$("#ovl").onclick = () => { showOver = !showOver; $("#over").hidden = !showOver; $("#ovl").classList.toggle("off", !showOver); };
-$("#bell").onclick = () => R?.incidents.length && pick(0);
-$("#dl").onclick = () => { if (!R) return; const a = document.createElement("a"); const x = { ...R }; delete x.base; delete x.base_before; delete x.overlay;
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(x, null, 1)], { type: "application/json" })); a.download = "lineward-run.json"; a.click(); };
-</script>
-</body></html>
+    <section class="panel inc" id="inc" hidden>
+      <div class="ch"><span id="iId">LW-001</span><span class="tag" id="iLvl">critical</span></div>
+      <p class="sub mono" id="iLoc"></p>
+      <div class="dmg"><div id="iBar"></div></div>
+      <p class="kind" id="iKind"></p>
+      <div class="ba">
+        <figure>
+          <img id="iB" alt="before" />
+          <figcaption id="iBd">before</figcaption>
+        </figure>
+        <figure>
+          <img id="iA" alt="after" />
+          <figcaption id="iAd">after</figcaption>
+        </figure>
+      </div>
+      <div class="tabs" role="tablist">
+        <button data-t="report" aria-selected="true">Authorities</button
+        ><button data-t="notice">Legal notice</button><button data-t="plan">Restoration</button>
+      </div>
+      <pre id="doc"></pre>
+      <div class="row">
+        <button class="sm" id="copy">Copy</button><span class="faint" id="copied"></span>
+      </div>
+    </section>
+
+    <nav class="timeline panel" id="tl" hidden></nav>
+
+    <nav class="dock" aria-label="Tools">
+      <button class="round" data-open="setup" title="New run">
+        <svg viewBox="0 0 24 24">
+          <path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z" />
+        </svg>
+      </button>
+      <button class="round" id="tilt" title="Toggle 3D">
+        <svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4-8 4zM4 8v8l8 4 8-4V8M12 12v8" /></svg>
+      </button>
+      <button class="round" id="swap" title="Before / after">
+        <svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16zM12 4a8 8 0 0 1 0 16" /></svg>
+      </button>
+      <button class="round alert" id="ovl" title="Change layer">
+        <svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z M12 9v5 M12 17v.5" /></svg>
+      </button>
+      <button class="round" id="dl" title="Export JSON">
+        <svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5l5 5 5-5M5 20h14" /></svg>
+      </button>
+    </nav>
+
+    <dialog id="setup" class="modal">
+      <form method="dialog" id="f">
+        <h2>New corridor run</h2>
+        <label
+          >Corridor (GeoJSON LineString)<textarea
+            id="geo"
+            placeholder='{"type":"LineString","coordinates":[[lon,lat],…]}'
+          ></textarea>
+        </label>
+        <div class="row">
+          <input type="file" id="gf" accept=".geojson,.json" /><button
+            type="button"
+            class="sm"
+            id="useSample"
+          >
+            Load sample
+          </button>
+        </div>
+        <div class="g3">
+          <label
+            >Right-of-way buffer (m)<input id="buf" type="number" value="150" min="10" max="1000"
+          /></label>
+          <label>Before from<input id="b0" type="date" /></label
+          ><label>Before to<input id="b1" type="date" /></label>
+          <label>Max cloud %<input id="mc" type="number" value="25" min="1" max="90" /></label>
+          <label>After from<input id="a0" type="date" /></label
+          ><label>After to<input id="a1" type="date" /></label>
+          <label>Smallest area (m²)<input id="ma" type="number" value="1500" step="100" /></label>
+          <label
+            >Sensitivity<input id="sens" type="range" min="0.6" max="1.6" step="0.1" value="1"
+          /></label>
+          <label>Scenes per window<input id="sc" type="number" value="3" min="1" max="5" /></label>
+        </div>
+        <details>
+          <summary>Operator details for the paperwork</summary>
+          <div class="g3">
+            <label>Operator<input id="op" /></label><label>Asset<input id="as" /></label
+            ><label>Easement ref.<input id="ea" /></label>
+            <label>24/7 contact<input id="ct" /></label><label>Address<input id="ad" /></label
+            ><label>Signatory<input id="sg" /></label>
+          </div>
+        </details>
+        <div class="row end">
+          <button value="cancel">Cancel</button
+          ><button class="primary" id="go" value="go">Scan corridor</button>
+        </div>
+      </form>
+    </dialog>
+    <div class="toast" id="log" hidden></div>
+    <div class="attrib">Contains modified Copernicus Sentinel data</div>
+
+    <script>
+      const $ = (s) => document.querySelector(s);
+      let R = null,
+        sel = null,
+        tab = "report",
+        tilt = true,
+        showBefore = false,
+        showOver = true;
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      const fmt = (n) =>
+        n >= 1e6
+          ? (n / 1e6).toFixed(2) + " km²"
+          : n >= 1e4
+            ? (n / 1e4).toFixed(2) + " ha"
+            : Math.round(n).toLocaleString() + " m²";
+      const iso = (d) => d.toISOString().slice(0, 10),
+        now = new Date();
+      $("#a0").value = iso(new Date(now - 60 * 864e5));
+      $("#a1").value = iso(now);
+      $("#b0").value = iso(new Date(now - 425 * 864e5));
+      $("#b1").value = iso(new Date(now - 305 * 864e5));
+      document
+        .querySelectorAll("[data-open]")
+        .forEach((b) => (b.onclick = () => $("#" + b.dataset.open).showModal()));
+      $("#gf").onchange = (e) => e.target.files[0]?.text().then((t) => ($("#geo").value = t));
+      $("#useSample").onclick = async () => {
+        $("#geo").value = JSON.stringify(await (await fetch("/api/sample")).json(), null, 1);
+        $("#buf").value = 250;
+        $("#b0").value = "2023-05-01";
+        $("#b1").value = "2023-08-31";
+        $("#a0").value = "2026-05-01";
+        $("#a1").value = "2026-08-31";
+      };
+      $("#demo").onclick = async () => {
+        await $("#useSample").onclick();
+        go();
+      };
+      $("#f").onsubmit = (e) => {
+        if (e.submitter?.value === "go") {
+          e.preventDefault();
+          $("#setup").close();
+          go();
+        }
+      };
+
+      async function go() {
+        let geo;
+        try {
+          geo = JSON.parse($("#geo").value);
+        } catch {
+          toast("The corridor is not valid GeoJSON.", true);
+          return;
+        }
+        const body = {
+          geojson: geo,
+          buffer_m: +$("#buf").value,
+          before: [$("#b0").value, $("#b1").value],
+          after: [$("#a0").value, $("#a1").value],
+          max_cloud: +$("#mc").value,
+          scenes: +$("#sc").value,
+          min_area: +$("#ma").value,
+          sensitivity: +$("#sens").value,
+          operator: $("#op").value,
+          asset: $("#as").value,
+          easement: $("#ea").value,
+          contact: $("#ct").value,
+          address: $("#ad").value,
+          signatory: $("#sg").value,
+        };
+        toast("Searching Sentinel-2…");
+        const { job } = await (
+          await fetch("/api/run", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+          })
+        ).json();
+        for (;;) {
+          await new Promise((r) => setTimeout(r, 1200));
+          const j = await (await fetch("/api/job/" + job)).json();
+          toast(j.log.slice(-4).join("\n") || "working…");
+          if (j.state === "done") {
+            $("#log").hidden = true;
+            R = j.result;
+            draw();
+            break;
+          }
+          if (j.state === "error") {
+            toast(j.error, true);
+            break;
+          }
+        }
+      }
+      function toast(t, bad) {
+        const l = $("#log");
+        l.hidden = false;
+        l.textContent = t;
+        l.classList.toggle("bad", !!bad);
+      }
+
+      function draw() {
+        $("#empty").hidden = true;
+        const [w, h] = R.size,
+          pl = $("#plane");
+        pl.style.aspectRatio = w + "/" + h;
+        $("#base").src = R.base;
+        $("#over").src = R.overlay;
+        const v = $("#vec");
+        v.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        const pts = R.corridor_px.map((p) => p.map((n) => n.toFixed(1)).join(",")).join(" ");
+        v.innerHTML =
+          `<polyline class="route-glow" points="${pts}"/><polyline class="route" points="${pts}"/>` +
+          R.incidents
+            .map((i, k) => {
+              const x = (i.bbox_px[0] + i.bbox_px[2]) / 2,
+                y = (i.bbox_px[1] + i.bbox_px[3]) / 2,
+                r = Math.max(10, (i.bbox_px[2] - i.bbox_px[0]) * 0.8);
+              return `<g class="mk ${i.level}" data-k="${k}" transform="translate(${x},${y})"><circle class="ring" r="${r + 8}"/><circle class="dot" r="${i.level === "critical" ? 9 : 6}"/></g>`;
+            })
+            .join("");
+        v.querySelectorAll(".mk").forEach((g) => (g.onclick = () => pick(+g.dataset.k)));
+        $("#cname").textContent = R.name || "custom corridor";
+        const S = R.summary;
+        $("#bellN").hidden = !S.count;
+        $("#bellN").textContent = S.critical + S.high || S.count;
+        $("#teleDl").innerHTML = [
+          ["Corridor length", R.length_km + " km"],
+          ["Right-of-way", "±" + R.buffer_m + " m"],
+          ["Baseline", R.before.scenes.map((s) => s.date).join(", ")],
+          ["Latest", R.after.scenes.map((s) => s.date).join(", ")],
+          ["Incidents", `${S.count} · ${S.critical} critical · ${S.high} high`],
+          ["Disturbed", fmt(S.disturbed_m2)],
+        ]
+          .map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`)
+          .join("");
+        $("#tele").hidden = false;
+        const order = R.incidents
+          .map((i, k) => [i, k])
+          .sort((a, b) => a[0].chainage_km - b[0].chainage_km);
+        $("#tl").innerHTML =
+          `<div class="tlbar"><span>km 0</span><span>${R.length_km} km</span></div><div class="tlrow">` +
+          order
+            .map(
+              ([i, k]) =>
+                `<button class="ev ${i.level}" data-k="${k}" style="left:${((i.chainage_km / R.length_km) * 100).toFixed(2)}%" title="${esc(i.id)} · ${esc(i.kind)}"></button>`,
+            )
+            .join("") +
+          `</div>`;
+        $("#tl")
+          .querySelectorAll(".ev")
+          .forEach((b) => (b.onclick = () => pick(+b.dataset.k)));
+        $("#tl").hidden = !R.incidents.length;
+        if (R.incidents.length) pick(0);
+        else {
+          $("#inc").hidden = true;
+          toast("No disturbance found in the corridor for these dates.");
+        }
+      }
+      function pick(k) {
+        sel = R.incidents[k];
+        const i = sel;
+        $("#inc").hidden = false;
+        $("#iId").textContent = i.id;
+        $("#iLvl").textContent = i.level;
+        $("#iLvl").className = "tag " + i.level;
+        $("#iLoc").textContent =
+          `${i.lat.toFixed(5)}, ${i.lon.toFixed(5)} · km ${i.chainage_km.toFixed(2)} · ${i.dist_m} m off centreline`;
+        $("#iBar").style.width = i.score + "%";
+        $("#iKind").textContent = `${i.kind} · ${fmt(i.area_m2)} · score ${i.score}`;
+        $("#iB").src = i.before_chip;
+        $("#iA").src = i.after_chip;
+        $("#iBd").textContent = R.before.scenes[0]?.date || "before";
+        $("#iAd").textContent = R.after.scenes[0]?.date || "after";
+        document
+          .querySelectorAll(".mk")
+          .forEach((g) => g.classList.toggle("sel", +g.dataset.k === k));
+        document
+          .querySelectorAll(".ev")
+          .forEach((g) => g.classList.toggle("sel", +g.dataset.k === k));
+        doc();
+      }
+      function doc() {
+        const i = sel;
+        if (!i) return;
+        $("#doc").textContent =
+          tab === "report"
+            ? i.report
+            : tab === "notice"
+              ? i.notice
+              : `RESTORATION PLAN · ${i.id}\nDisturbed ${i.restoration.area_m2.toLocaleString()} m² · topsoil ~${i.restoration.topsoil_m3} m³ · seed ~${i.restoration.seed_kg} kg\n\n` +
+                i.restoration.steps.map((s, n) => `${n + 1}. ${s.title}\n   ${s.text}`).join("\n");
+      }
+      document.querySelectorAll(".tabs button").forEach(
+        (b) =>
+          (b.onclick = () => {
+            tab = b.dataset.t;
+            document
+              .querySelectorAll(".tabs button")
+              .forEach((x) => x.setAttribute("aria-selected", x === b));
+            doc();
+          }),
+      );
+      $("#copy").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText($("#doc").textContent);
+          $("#copied").textContent = "copied";
+        } catch {
+          $("#copied").textContent = "select and copy";
+        }
+        setTimeout(() => ($("#copied").textContent = ""), 1500);
+      };
+      $("#tilt").onclick = () => {
+        tilt = !tilt;
+        document.body.classList.toggle("flat", !tilt);
+      };
+      $("#swap").onclick = () => {
+        if (!R) return;
+        showBefore = !showBefore;
+        $("#base").src = showBefore ? R.base_before : R.base;
+        $("#swap").classList.toggle("on", showBefore);
+      };
+      $("#ovl").onclick = () => {
+        showOver = !showOver;
+        $("#over").hidden = !showOver;
+        $("#ovl").classList.toggle("off", !showOver);
+      };
+      $("#bell").onclick = () => R?.incidents.length && pick(0);
+      $("#dl").onclick = () => {
+        if (!R) return;
+        const a = document.createElement("a");
+        const x = { ...R };
+        delete x.base;
+        delete x.base_before;
+        delete x.overlay;
+        a.href = URL.createObjectURL(
+          new Blob([JSON.stringify(x, null, 1)], { type: "application/json" }),
+        );
+        a.download = "lineward-run.json";
+        a.click();
+      };
+    </script>
+  </body>
+</html>
